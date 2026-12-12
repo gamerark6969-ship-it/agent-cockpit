@@ -1,0 +1,48 @@
+name: Private style preview smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_NO_CLOUD: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install media and inference dependencies
+        run: |
+          python -m pip install --quiet -r requirements.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg fonts-dejavu-core zstd
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama || true
+      - name: Generate synthetic style draft and inspect local media
+        run: |
+          export OLLAMA_MODELS="$RUNNER_TEMP/ollama-smoke-models"
+          ollama serve >"$RUNNER_TEMP/ollama-smoke.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/version >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/version >/dev/null
+          ollama pull qwen2.5:1.5b >"$RUNNER_TEMP/ollama-pull.log" 2>&1
+          python scripts/smoke_style_video.py
