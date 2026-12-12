@@ -17,6 +17,7 @@ from ..models import utcnow
 from .config import automation_settings as cfg
 from .models import VideoRun, VideoRunEvent, VideoSeries
 from .schedule import lock_series_schedule, scheduled_slots
+from .style_prompt import guide_excerpt
 from .schemas import VideoManifest
 from .storage import media_url, run_directory, archive_media, restore_media
 from . import charts, youtube
@@ -453,18 +454,22 @@ class AutomationService:
             base = (
                 "Write an original short based on the prompt and guide below. Return strict JSON with version=1, "
                 "title, description, tags and 5-8 scenes (80-130 narration words in all). Each scene needs "
-                "narration, visual, caption and palette. Include a top-level style object: palette (3-6 hex "
+                "string fields narration and visual. Put the subject, action and framing in visual prose. "
+                "The only optional scene keys are caption and palette (strings), setting "
+                "(town/forest/space/ocean/room), action (walk/run/discover/talk/celebrate/escape/wait), "
+                "emotion (happy/worried/surprised/determined), and prop (clock/key/door/star/bridge/none). "
+                "Omit inapplicable optional keys. Include a top-level style object: palette (3-6 hex "
                 "colors), pace (slow/medium/fast), motion (subtle/dynamic), subject (human/block/abstract), "
                 "caption_position (top/center/bottom), caption_color (hex), treatment (ink-diorama, "
                 "etched-storybook, cinematic-anatomy, block-world, or editorial), shot_seconds (1-12). "
                 "Use ink-diorama for flat black-line characters in painterly dioramas and etched-storybook "
                 "for historical ink illustrations on parchment. Choose values based on the guide. "
                 "Give concrete original scene direction including setting, subject, action and framing.\n"
-                + json.dumps({"prompt": style["prompt"], "guide": style["markdown"]}, ensure_ascii=False)
+                + json.dumps({"guide": guide_excerpt(style["markdown"]), "prompt": style["prompt"]}, ensure_ascii=False)
             )
         last_error = None
         for attempt in range(3):
-            prompt = base if attempt == 0 else base + f"\nPrevious response did not validate ({last_error}). Return corrected strict JSON only."
+            prompt = base if attempt == 0 else f"Previous response did not validate ({last_error}). Return corrected strict JSON only.\n" + base
             model = style.get("model") if style else series.model
             raw = await generate_text(prompt, model=model, system_prompt=system)
             try:

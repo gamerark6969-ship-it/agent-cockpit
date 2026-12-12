@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.automation import styles
 from app.automation.models import VideoRun, VideoSeries
 from app.automation.service import AutomationService
+from app.automation.style_prompt import GUIDE_BYTES, guide_excerpt
 from app.config import settings
 from app.crypto import encrypt_json
 from app.automation.models import YouTubeCredential
@@ -72,7 +73,22 @@ class StyleApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(actual["style"],{**visual, "palette":["#1278BC","#222222","#442244"]})
         self.assertEqual(generator.await_args.kwargs["model"],"ar-two-test")
         self.assertIn(request["prompt"],generator.await_args.args[0])
-        self.assertEqual(json.loads(generator.await_args.args[0].splitlines()[-1])["guide"],guide["markdown"])
+        data = json.loads(generator.await_args.args[0].splitlines()[-1])
+        self.assertLessEqual(len(data["guide"].encode()), GUIDE_BYTES)
+        self.assertEqual(list(data)[-1],"prompt")
+
+    def test_oversized_guide_balances_creative_sections(self):
+        topics = ["Art direction","Camera","Lighting","Timing","Captions","Narration","Editing"]
+        sections = ["# Opening\nStage the hook.", "## Installation\nSecret build boilerplate " * 20]
+        sections.extend(f"## {topic}\n{topic} direction. " + ("Frame detail. " * 1000) for topic in topics)
+        sections.append("## Delivery\nHold the final image.")
+        guide = "\n".join(sections)
+        excerpt = guide_excerpt(guide)
+        self.assertEqual(excerpt,guide_excerpt(guide))
+        self.assertLessEqual(len(excerpt.encode()),GUIDE_BYTES)
+        self.assertNotIn("boilerplate",excerpt)
+        for marker in ["Stage the hook.",*topics,"Hold the final image."]:
+            self.assertIn(marker,excerpt)
 
     async def test_automatic_requires_channel_and_snapshots_privacy(self):
         path = "/api/styles/draft"
