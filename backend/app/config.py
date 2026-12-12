@@ -14,6 +14,9 @@ class Settings(BaseSettings):
         env_file=None, extra="ignore", case_sensitive=False
     )
 
+    GOOGLE_OWNER_SUB: str = ""
+    GOOGLE_OWNER_EMAIL: str = ""
+
     ENVIRONMENT: str = "development"
 
     APP_TOKEN: str = Field(

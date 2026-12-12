@@ -48,9 +48,9 @@ Dispatch failures leave the task queued for cron. An immediate dispatch still wa
 ## 3. Google / YouTube connection
 
 1. Create a Google Cloud project, enable **YouTube Data API v3**, and configure its OAuth consent screen.
-2. Sign in to the PWA and open **Studio → Setup → YouTube**. Copy the displayed redirect URI into a Google **Web application** OAuth client. If Google shows the app in testing, add your channel's Google account as a test user.
-3. Download that client's JSON from Google and choose **Upload Google client JSON** in Studio. The backend encrypts the credentials. Installations managed through Render environment variables can use `AUTOMATION_YOUTUBE_CLIENT_ID`, `AUTOMATION_YOUTUBE_CLIENT_SECRET`, and `AUTOMATION_YOUTUBE_REDIRECT_URI` instead.
-4. Choose **Connect with Google**, select the account that manages the channel, and approve access. Studio displays the connected channel after Google redirects back.
+2. Sign in with the owner recovery token and open **Settings → Google**. Copy the displayed redirect URI into a Google **Web application** OAuth client. If Google shows the app in testing, add the owner's and channel manager's Google accounts as test users.
+3. Set the allowed owner email and upload the downloaded client JSON in Settings. The backend encrypts the credentials. Installations managed through Render environment variables can set `GOOGLE_OWNER_SUB` or `GOOGLE_OWNER_EMAIL`, plus `AUTOMATION_YOUTUBE_CLIENT_ID`, `AUTOMATION_YOUTUBE_CLIENT_SECRET`, and `AUTOMATION_YOUTUBE_REDIRECT_URI`.
+4. The owner can now sign in to Studio with **Continue with Google**. In **Studio → Setup**, choose **Connect with Google**, select the account that manages the YouTube channel, and approve access. Studio displays the connected channel after Google redirects back.
 5. Start with a series set to **Review** and **Private** visibility. Confirm a real upload, then select **Public** and **Automatic** for unattended publishing.
 
 Production consent configuration, the API project's available quota, channel publishing eligibility, and any applicable verification requirements must be checked in Google. Testing-mode consent may require reconnection as refresh grants expire. The app reports failures instead of assuming permanent authorization.

@@ -1,3 +1,5 @@
+import secrets
+
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -11,5 +13,6 @@ async def require_token(request: Request, creds: HTTPAuthorizationCredentials = 
         return
     if creds is None:
         raise HTTPException(status_code=401, detail="Missing bearer token")
-    if creds.credentials != settings.APP_TOKEN:
+    from .google_login import valid_session
+    if not secrets.compare_digest(creds.credentials.encode(), settings.APP_TOKEN.encode()) and not await valid_session(creds.credentials):
         raise HTTPException(status_code=401, detail="Invalid token")

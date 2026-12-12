@@ -383,6 +383,9 @@ async def connect_youtube():
 
 @public_router.get("/api/automation/youtube/callback")
 async def youtube_callback(code: str | None = None, state: str = "", error: str | None = None):
+    if state.startswith("login."):
+        from ..google_login import google_callback
+        return await google_callback(code, state, error)
     try:
         if error or not code or not state:
             raise HTTPException(400, "YouTube authorization was not completed")

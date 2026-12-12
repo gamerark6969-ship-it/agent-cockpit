@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { androidApkUrl } from "../lib/ui";
+import { beginGoogleLogin, finishGoogleLogin } from "../lib/googleLogin";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { API_BASE, clearToken, getToken, setToken } from "../lib/api";
 import { btnGhost, btnPrimary, inputBase } from "../lib/ui";
@@ -12,6 +14,26 @@ export default function Login() {
   const [error, setError] = useState("");
 
   const [busy, setBusy] = useState(false);
+  const handled = useRef(false);
+  useEffect(() => {
+    if (handled.current) return;
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    if (!params.has("ticket") && !params.has("error")) return;
+    handled.current = true;
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    const ticket = params.get("ticket");
+    if (!ticket) {
+      const reason = params.get("error");
+      setError(reason === "owner" ? "This Google account does not own this workspace."
+        : reason === "cancelled" ? "Sign-in cancelled." : "Google sign-in failed. Please try again.");
+      return;
+    }
+    setBusy(true);
+    void finishGoogleLogin(ticket).then(path => navigate(path, {replace: true}))
+      .catch(e => setError(e instanceof Error ? e.message : "Google sign-in failed."))
+      .finally(() => setBusy(false));
+  }, [navigate]);
+
   const connect = async (candidate: string) => {
     const token = candidate.trim();
     if (!token) {
@@ -42,9 +64,17 @@ export default function Login() {
     <div className="safe-top safe-bottom flex min-h-dvh flex-col justify-center px-6">
       <div className="login-brand"><span className="brand-mark" aria-hidden="true" /><span>Agent Cockpit</span></div>
       <div className="mb-7"><h1 className="text-4xl font-bold tracking-tight">Sign in</h1>
-        <p className="mt-2 text-sm text-muted">Enter your workspace access token to open Studio.</p>
+        <p className="mt-2 text-sm text-muted">Open your private Studio with your Google account.</p>
       </div>
 
+      <button type="button" disabled={busy} className={btnPrimary} onClick={() => {
+        setBusy(true); setError("");
+        void beginGoogleLogin(destination).catch(e => {
+          setError(e instanceof Error ? e.message : "Could not reach Google sign-in."); setBusy(false);
+        });
+      }}>{busy ? "Connecting…" : "Continue with Google"}</button>
+      {error ? <p role="alert" id="login-error" className="mt-2 text-sm text-del">{error}</p> : null}
+      <details className="mt-6"><summary className="cursor-pointer text-sm text-muted">Owner recovery</summary>
       {existing ? (
         <div className="mb-6 rounded-xl border border-line bg-surface px-3.5 py-3">
           <p className="text-xs text-muted">A token is already saved on this device.</p>
@@ -70,7 +100,7 @@ export default function Login() {
           setError("");
         }}
       />
-      {error ? <p role="alert" id="login-error" className="mt-2 text-xs text-del">{error}</p> : null}
+
 
       <div className="mt-4 flex flex-col gap-2">
         <button type="submit" disabled={busy} className={btnPrimary}>
@@ -97,6 +127,8 @@ export default function Login() {
         ) : null}
       </div>
       </form>
+      </details>
+      <a className={btnGhost+" mt-3"} href={androidApkUrl}>Download Android APK</a>
     </div>
   );
 }

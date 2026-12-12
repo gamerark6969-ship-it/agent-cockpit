@@ -12,6 +12,8 @@ import wave
 from functools import lru_cache
 from pathlib import Path
 
+from .video_story_art import story_frame, visual_settings
+
 
 def _ffmpeg() -> str:
     if shutil.which("ffmpeg"):
@@ -150,7 +152,7 @@ def _wrap(draw, text: str, font, width: int) -> list[str]:
     return [*lines, current] if current else lines
 
 
-def _frame(scene: dict, title: str, t: float, duration: float, words: list[dict], width: int, height: int, number: int, total: int):
+def _legacy_frame(scene: dict, title: str, t: float, duration: float, words: list[dict], width: int, height: int, number: int, total: int):
     from PIL import Image, ImageDraw
     image = Image.new("RGB", (width, height))
     draw = ImageDraw.Draw(image)
@@ -199,8 +201,30 @@ def _frame(scene: dict, title: str, t: float, duration: float, words: list[dict]
     return image
 
 
+def _frame(scene, settings, t, words, width, height, number):
+    from PIL import ImageDraw
+
+    image = story_frame(scene, settings, t, number, width, height)
+    active = next((i for i, word in reversed(list(enumerate(words)))
+                   if word["start"] <= t <= word["start"] + word["duration"] + .10), None)
+    if active is None:
+        return image
+    group = words[active // 4 * 4:active // 4 * 4 + 4]
+    draw = ImageDraw.Draw(image)
+    font = _font(max(12, width // (17 if settings["ink"] else 15)))
+    caption = " ".join(word["text"] for word in group)
+    lines = _wrap(draw, caption, font, int(width * .80))
+    anchor = {"top": .19, "center": .54, "bottom": .78}.get(str(settings["caption_position"]), .78)
+    for i, line in enumerate(lines[:3]):
+        y = height * anchor + (i - (min(3, len(lines))-1)/2) * width * .084
+        draw.text((width/2, y), line, font=font, fill=settings["caption_color"], anchor="mm",
+                  stroke_width=max(1, width//125), stroke_fill=(16, 18, 28))
+    return image
+
+
 async def render_video(manifest: dict, output_dir: Path, *, voice: str = "en-US-AriaNeural", music_path: Path | None = None) -> dict:
     scenes = validate_manifest(manifest)
+    settings = visual_settings(manifest["style"]) if manifest.get("style") else None
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     width = int(os.environ.get("VIDEO_WIDTH", "1080"))
@@ -263,8 +287,13 @@ async def render_video(manifest: dict, output_dir: Path, *, voice: str = "en-US-
                 while scene_index+1 < len(timeline) and clock >= timeline[scene_index+1]["start"]:
                     scene_index += 1
                 timing = timeline[scene_index]
-                image = _frame(scenes[scene_index],manifest.get("title","Original story"),clock-timing["start"],
-                               timing["duration"],timing["words"],width,height,scene_index,len(scenes))
+                elapsed = clock - timing["start"]
+                if settings:
+                    image = _frame(scenes[scene_index], settings, elapsed, timing["words"], width, height, scene_index)
+                else:
+                    image = _legacy_frame(scenes[scene_index], manifest.get("title", "Original story"),
+                                          elapsed, timing["duration"], timing["words"],
+                                          width, height, scene_index, len(scenes))
                 if frame == 0:
                     image.save(thumbnail,quality=92)
                 process.stdin.write(image.tobytes())
@@ -280,6 +309,6 @@ async def render_video(manifest: dict, output_dir: Path, *, voice: str = "en-US-
             process.kill()
             await process.wait()
     checks = {"music": "uploaded" if music_path else "generated", "full_decode":"passed","audio":"real_narration","caption_timing":[a[2] for a in audio],
-              "fps":fps,"renderer":"procedural-illustrated-v1"}
+              "fps":fps,"renderer":"layered-story-illustration-v2" if settings else "procedural-illustrated-v1"}
     return {"path":str(target),"thumbnail_path":str(thumbnail),"duration_seconds":duration,
             "width":width,"height":height,"checks":checks}

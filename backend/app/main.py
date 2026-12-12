@@ -12,6 +12,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from .api.routes import public_router, router
 from .connectors import seed_from_env as seed_connectors_from_env
 from .config import settings
+from .google_login import router as google_login_router
 from .db import engine, seed_settings
 from .reminders import reminder_loop, router as reminders_router
 from .keepalive import keepalive_loop
@@ -118,6 +119,9 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+from .automation.styles import router as styles_router
+app.include_router(styles_router)
+app.include_router(google_login_router)
 app.include_router(reminders_router)
 app.include_router(public_router)
 app.include_router(router)

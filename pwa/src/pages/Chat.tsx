@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { getStyles, runStyle, type Visibility, type VideoStyle } from "./Styles";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   createTask,
   getEvents,
@@ -23,6 +24,8 @@ const TERMINAL: TaskStatus[] = ["done", "failed", "stopped"];
 const FALLBACK_MODELS = ["deepseek-v4.1-flash"];
 
 const MODEL_LABELS: Record<string, string> = {
+  "agentrouter-openai-two/gpt-6.2-sol": "GPT-6.2 Sol · AgentRouter Two",
+  "agentrouter-openai-two/deepseek-v4.1-flash": "DeepSeek V4.1 Flash · AgentRouter Two",
   "deepseek-v4.1-flash": "DeepSeek V4.1 Flash",
   "gemini-3.8-flash": "Gemini 3.8 Flash",
 };
@@ -120,6 +123,8 @@ export default function Chat() {
   const [eventsByTask, setEventsByTask] = useState<Record<string, AgentEvent[]>>({});
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState("");
+  const navigate = useNavigate();
+  const [styles, setStyles] = useState<VideoStyle[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -268,12 +273,30 @@ export default function Chat() {
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [eventsByTask, tasks]);
 
+  const showCommands = input.startsWith("/");
+  useEffect(() => {
+    if (showCommands) void getStyles().then(setStyles).catch(() => {});
+  }, [showCommands]);
   const send = async () => {
     const prompt = input.trim();
     if (!prompt || busy) return;
     setBusy(true);
     setError("");
     try {
+      const command = prompt.match(/(?:^|\s)\/style\s+(\S+)/i);
+      if (command) {
+        const library = await getStyles();
+        const style = library.find(item => item.slug.toLowerCase() === command[1].toLowerCase());
+        if (!style) throw new Error("Style not found. Choose a style from the library.");
+        const text = prompt.replace(command[0], " ").trim();
+        const flag = text.match(/(?:^|\s)--publish\s+(private|unlisted|public)(?=\s|$)/i);
+        if (!flag && /(?:^|\s)--publish(?:\s|$)/.test(text)) throw new Error("Choose --publish private, unlisted, or public.");
+        const brief = flag ? text.replace(flag[0], " ").trim() : text;
+        if (!brief) throw new Error("Add a video brief before or after the style command.");
+        const run = await runStyle(style.slug, brief, flag ? "automatic" : "review", (flag?.[1].toLowerCase() || "private") as Visibility);
+        navigate("/studio?run="+encodeURIComponent(run.id));
+        return;
+      }
       const task = await createTask(id, { prompt, model: model || undefined });
       setInput("");
       setTasks((prev) => [...prev, task].sort((a, b) => a.created_at.localeCompare(b.created_at)));
@@ -347,7 +370,7 @@ export default function Chat() {
   }
 
   return (
-    <div className="safe-top flex h-dvh flex-col">
+    <div className="chat-screen safe-top flex flex-col">
       <header className="flex items-center gap-1.5 border-b border-line px-2.5 py-2">
         <Link
           to="/chats"
@@ -448,10 +471,14 @@ export default function Chat() {
       ) : null}
 
       <div className="safe-bottom border-t border-line bg-canvas px-3 py-2.5">
+        {showCommands && /^\/(?:s(?:t(?:y(?:l(?:e)?)?)?)?)?(?:\s+[^\s]*)?$/i.test(input) && <div className="command-list">
+          {styles.filter(s => s.slug.toLowerCase().startsWith(input.trimStart().split(/\s+/)[1]?.toLowerCase() || "")).map(s => <button key={s.slug} onClick={() => {setInput("/style "+s.slug+" "); document.getElementById("chat-composer")?.focus();}}><strong>/style {s.slug}</strong> {s.name}</button>)}
+          <Link to="/styles">Open style library ↗</Link>
+        </div>}
         <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-1.5 pl-3.5 transition-colors focus-within:border-line-strong">
           <textarea
             className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-2 text-[15px] leading-relaxed text-fg placeholder-faint focus:outline-none"
-            placeholder="Ask the agent…"
+            id="chat-composer" placeholder="Message or /style…"
             rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}

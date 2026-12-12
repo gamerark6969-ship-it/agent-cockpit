@@ -69,20 +69,20 @@ export default function Projects() {
   };
 
   return (
-    <div className="safe-top px-4 pt-4">
+    <div className="workspace-page">
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-xl font-semibold tracking-tight text-fg">Projects</h1>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-muted active:bg-hover"
+          className="page-action"
           aria-label="New project"
         >
-          <PlusIcon />
+          <PlusIcon /> New project
         </button>
       </div>
 
       {showForm ? (
-        <div className={`${card} mb-4`}>
+        <div className={`${card} mb-4 p-4`}>
           <p className="mb-3 text-sm font-semibold text-fg">New project</p>
           <div className="flex flex-col gap-2.5">
             <input
@@ -134,7 +134,7 @@ export default function Projects() {
       ) : (
         <div className="flex flex-col gap-2.5">
           {projects.map((project) => (
-            <div key={project.id} className={card}>
+            <div key={project.id} className={card+" p-4"}>
               <div className="flex items-start gap-3">
                 <button
                   className="min-w-0 flex-1 text-left"

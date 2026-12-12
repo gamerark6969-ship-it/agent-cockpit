@@ -37,3 +37,23 @@ class VideoRendererTests(unittest.IsolatedAsyncioTestCase):
             sample = await _command(_ffmpeg(), "-ss", "10", "-i", mixed["path"], "-t", "0.1",
                                     "-map", "0:a", "-ac", "1", "-ar", "8000", "-f", "s16le", "-")
             self.assertGreater(max(abs(v[0]) for v in struct.iter_unpack("<h", sample)), 100)
+
+    def test_visual_profiles_control_subject_camera_and_caption(self):
+        from app.video_renderer import _frame
+        from app.video_story_art import visual_settings
+        scene = {"setting": "forest", "action": "discover", "prop": "key"}
+        ink = visual_settings({"treatment": "ink-diorama"})
+        etched = visual_settings({"treatment": "etched-storybook"})
+        def render(settings, clock=0, words=()):
+            return _frame(scene, settings, clock, words, 144, 256, 0)
+        self.assertNotEqual(render(ink).tobytes(), render(etched).tobytes())
+        sample = {"palette": ["#133955", "#ACC56A"], "pace": "fast", "motion": "dynamic"}
+        custom = visual_settings(sample)
+        self.assertNotEqual(render(custom, 2).tobytes(), render(etched, 2).tobytes())
+        self.assertNotEqual(render(custom, 2).tobytes(), render(custom, .5).tobytes())
+        words = [{"text": "Look up", "start": 0, "duration": 1}]
+        from PIL import ImageChops
+        top = visual_settings({**sample, "caption_position": "top"})
+        box = ImageChops.difference(render(top), render(top, words=words)).getbbox()
+        self.assertLess(box[3], 256*.28)
+        self.assertEqual(render(top, 2, words).tobytes(), render(top, 2).tobytes())

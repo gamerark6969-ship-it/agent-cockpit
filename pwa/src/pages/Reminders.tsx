@@ -48,7 +48,7 @@ export default function Reminders() {
   }
 
   return (
-    <main className="space-y-5 px-4 py-6">
+    <main className="workspace-page space-y-5">
       <h1 className="text-2xl font-semibold">Reminders</h1>
       <form className={card + " space-y-4 p-4"} onSubmit={add}>
         <label className="block"><span className={label}>Remind me to</span>

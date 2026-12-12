@@ -52,19 +52,19 @@ export default function Chats() {
   const chats = projects.filter((p) => p.kind !== "repo");
 
   return (
-    <div className="safe-top px-4 pb-nav pt-6">
+    <div className="workspace-page">
       <header className="mb-5 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-fg">Chats</h1>
-          <p className="mt-0.5 text-[13px] text-faint">Your autonomous agent, on tap</p>
+
         </div>
         <button
           onClick={() => void newChat()}
           disabled={creating}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-muted transition-colors active:bg-hover disabled:opacity-40"
+          className="page-action"
           aria-label="New chat"
         >
-          {creating ? <Spinner className="h-4 w-4" /> : <PlusIcon />}
+          {creating ? <Spinner className="h-4 w-4" /> : <><PlusIcon /> New chat</>}
         </button>
       </header>
 

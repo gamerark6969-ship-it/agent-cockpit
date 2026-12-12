@@ -1,3 +1,4 @@
+import StudioComposer from "../components/StudioComposer";
 import YouTubeConnection from "../components/YouTubeConnection";
 import { SettingsIcon, PlusIcon, VideoIcon } from "../components/Icons";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -16,13 +17,14 @@ const terminal = new Set(["published", "uploaded", "failed", "cancelled"]);
 const modelLabel = (name: string) => {
   if (name === "auto/gpt-6.1-sol") return "GPT-6.1 Sol · FreeGG / AgentRouter / Xingchi failover";
   const labels: Record<string,string> = { freegg:"FreeGG", "agentrouter-openai":"AgentRouter", "agentrouter-openai-two":"AgentRouter Two", xingchi:"Xingchi", xingchi2:"Xingchi 2" };
-  const provider = name.split("/")[0];
-  return labels[provider] ? `GPT-6.1 Sol · ${labels[provider]}` : name.replace("opencode/", "OpenCode · ").replace("local/", "Free CPU · ");
+  const [provider, model] = name.split("/");
+  const models: Record<string, string> = {"gpt-6.1-sol":"GPT-6.1 Sol", "gpt-6.2-sol":"GPT-6.2 Sol", "deepseek-v4.1-flash":"DeepSeek V4.1 Flash"};
+  return labels[provider] ? `${models[model] || model} · ${labels[provider]}` : name.replace("opencode/", "OpenCode · ").replace("local/", "Free CPU · ");
 };
 
 export default function Automation() {
   const [search] = useSearchParams();
-  const [tab, setTab] = useState<"Series" | "Runs" | "Setup">(search.has("youtube") ? "Setup" : search.get("run") ? "Runs" : "Series");
+  const [tab, setTab] = useState<"Create" | "Series" | "Runs" | "Setup">(search.has("youtube") ? "Setup" : search.get("run") ? "Runs" : "Create");
   const [status, setStatus] = useState<api.AutomationStatus | null>(null);
   const [series, setSeries] = useState<api.AutomationSeries[]>([]);
   const [runs, setRuns] = useState<api.AutomationRun[]>([]);
@@ -127,19 +129,20 @@ export default function Automation() {
   function openRun(id: string) {
     setSelected(id); setTab("Runs"); setShowForm(false); window.scrollTo(0,0);
   }
-  return <main className="studio-shell mx-auto max-w-3xl px-5 pb-8 sm:px-9">
+  return <main className={`studio-shell ${showForm ? "editing-series" : ""} mx-auto max-w-3xl px-5 pb-8 sm:px-9`}>
     <header>
       <div className="studio-brand"><span className="brand-mark" aria-hidden="true" />Agent Cockpit
         <Link to="/settings" aria-label="Settings" className="ml-auto grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-surface"><SettingsIcon className="h-5 w-5" /></Link>
       </div>
-      <div className="studio-title"><h1>Video studio</h1>
-        {!showForm && <button className={btnPrimary} disabled={busy} onClick={newSeries}><PlusIcon className="h-4 w-4"/>New series</button>}</div>
-      <div className="studio-slate" aria-hidden="true" />
+      <div className="studio-title"><h1>{tab === "Create" ? "Create a video" : tab === "Series" ? "Series" : tab === "Runs" ? "Video runs" : "Studio setup"}</h1>
+        {tab === "Series" && !showForm && <button className={btnPrimary} disabled={busy} onClick={newSeries}><PlusIcon className="h-4 w-4"/>New series</button>}</div>
+
     </header>
-    <nav className="studio-tabs" aria-label="Studio views">{(["Series","Runs","Setup"] as const).map(view =>
+    <nav className="studio-tabs" aria-label="Studio views">{(["Create","Series","Runs","Setup"] as const).map(view =>
       <button key={view} aria-current={tab === view ? "page" : undefined} onClick={() => {setTab(view); setShowForm(false);}}>{view}</button>)}</nav>
     {error && <p role="alert" className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
     {message && <p role="status" className="mb-4 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
+    {tab === "Create" && <StudioComposer openRun={openRun} models={status?.models ?? []} modelLabel={modelLabel} />}
     {tab === "Setup" && <section className="space-y-4" aria-label="Studio setup">
       <h2 className="studio-section-title">Studio setup</h2>
       <YouTubeConnection youtube={status?.youtube} reload={reload} />
@@ -173,9 +176,9 @@ export default function Automation() {
         setShowForm(false);
       }, editing ? "Series updated" : "Series created");
     }}>
-      <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">{editing ? "Edit series" : "Create a series"}</h2>
+      <div className="flex items-center justify-between"><h2 className="editor-title">{editing ? "Edit series" : "Create a series"}</h2>
         <button type="button" disabled={busy} className={btnGhost} onClick={() => setShowForm(false)}>Close</button></div>
-      <label className={label}>Series name<input className={`${inputBase} mt-1`} required maxLength={120} value={form.name} onChange={e => update({ name: e.target.value })} /></label>
+      <label className={label}>Series name<input className={`${inputBase} mt-1`} required placeholder="e.g. Product updates" maxLength={120} value={form.name} onChange={e => update({ name: e.target.value })} /></label>
       <label className={label}>Creative brief<textarea className={`${inputBase} mt-1 min-h-28`} required minLength={10} maxLength={8000} value={form.brief}
         placeholder="Describe your audience, characters, tone, and the stories you want to tell."
         onChange={e => update({ brief: e.target.value })} /></label>
@@ -240,7 +243,7 @@ export default function Automation() {
           {status && !status.youtube.connected && <button className="studio-setup-link" onClick={() => setTab("Setup")}><span>Connect YouTube to publish</span><span aria-hidden="true">→</span></button>}
       </section>}
         {tab === "Runs" && !selected && <section><h2 className="studio-section-title mb-4">Production history</h2>
-          <div className={`${card} overflow-hidden`}>{!runs.length && <p className="p-6 text-sm text-muted">Start a run from a series to see its video, progress and publishing controls here.</p>}
+          <div className="run-history">{!runs.length && <p className="p-6 text-sm text-muted">Start a run from a series to see its video, progress and publishing controls here.</p>}
             {runs.map(run => <button key={run.id} onClick={() => openRun(run.id)} className={`block w-full border-b border-white/5 p-4 text-left last:border-0 ${selected === run.id ? "bg-white/5" : "hover:bg-white/5"}`}>
               <div className="flex items-center justify-between gap-3"><span className="truncate text-sm font-medium">{run.title || series.find(s => s.id === run.series_id)?.name || "New video"}</span>
                 <span className={`text-xs ${run.status === "failed" ? "text-red-300" : "text-emerald-400"}`}>{run.status}</span></div>

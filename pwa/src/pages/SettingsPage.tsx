@@ -1,3 +1,4 @@
+import { androidApkUrl } from "../lib/ui";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -10,6 +11,7 @@ import {
   type BashRule,
 } from "../lib/api";
 import { enablePush, disablePush, notificationPermission, pushSupported } from "../lib/push";
+import GoogleOwnerSettings from "../components/GoogleOwnerSettings";
 import Spinner from "../components/Spinner";
 import { PlusIcon, TrashIcon } from "../components/Icons";
 import { btnGhost, btnPrimary, card, inputBase, label } from "../lib/ui";
@@ -145,6 +147,8 @@ export default function SettingsPage() {
         <p className="mt-0.5 text-[13px] text-faint">Models, permissions, and notifications</p>
       </header>
 
+      <GoogleOwnerSettings />
+      <a className={btnGhost+" mt-3"} href={androidApkUrl}>Download Android APK</a>
       {message ? (
         <p className="animate-fade-in rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs text-muted">
           {message}

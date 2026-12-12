@@ -8,6 +8,7 @@ import Chats from "./pages/Chats";
 import Connectors from "./pages/Connectors";
 import Login from "./pages/Login";
 import ProjectDetail from "./pages/ProjectDetail";
+import Styles from "./pages/Styles";
 import Projects from "./pages/Projects";
 import SettingsPage from "./pages/SettingsPage";
 import TaskMonitor from "./pages/TaskMonitor";
@@ -27,6 +28,7 @@ function Shell() {
     <div className={`${location.pathname === "/studio" ? "max-w-none" : "mx-auto max-w-md"} min-h-dvh bg-canvas text-fg`}>
       <div className={hideNav ? "" : "pb-nav"}>
         <Routes>
+          <Route path="/styles" element={<RequireAuth><Styles /></RequireAuth>} />
           <Route path="/reminders" element={<RequireAuth><Reminders /></RequireAuth>} />
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<Navigate to={{ pathname: "/studio", search: location.search, hash: location.hash }} replace />} />

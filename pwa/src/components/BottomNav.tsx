@@ -9,6 +9,7 @@ const primary = [
   { to: "/reminders", name: "Reminders", Icon: ListIcon },
 ];
 const secondary = [
+  { to: "/styles", name: "Style library", Icon: VideoIcon },
   { to: "/connectors", name: "Connectors", Icon: PlugIcon },
   { to: "/approvals", name: "Approvals", Icon: WarningIcon },
   { to: "/projects", name: "Projects", Icon: RepoIcon },

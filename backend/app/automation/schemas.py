@@ -133,9 +133,29 @@ class ManifestScene(BaseModel):
     prop: Literal["clock", "key", "door", "star", "bridge", "none"] | None = None
 
 
+class VisualStyle(BaseModel):
+    palette: list[str] = Field(min_length=3, max_length=6)
+    pace: Literal["slow", "medium", "fast"]
+    motion: Literal["subtle", "dynamic"]
+    subject: Literal["human", "block", "abstract"]
+    caption_position: Literal["top", "center", "bottom"]
+    caption_color: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    treatment: Literal["ink-diorama", "etched-storybook", "cinematic-anatomy", "block-world", "editorial"]
+    shot_seconds: float = Field(ge=1, le=12)
+
+    @field_validator("palette")
+    @classmethod
+    def validate_colors(cls, colors):
+        import re
+        if any(not re.fullmatch(r"#[0-9a-fA-F]{6}", color) for color in colors):
+            raise ValueError("Expected hex RGB colors")
+        return colors
+
+
 class VideoManifest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    style: VisualStyle | None = None
     version: Literal[1]
     title: str = Field(min_length=1, max_length=100)
     description: str = Field(min_length=1, max_length=5000)

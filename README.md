@@ -1,4 +1,8 @@
-# Agent Cockpit — mobile-first autonomous AI software engineer
+# Agent Cockpit
+
+[Download the signed Android app](https://github.com/gamerark6969-ship-it/agent-cockpit/releases/download/android-v1.0.0/Agent-Cockpit.apk) or [open Studio](https://agent-cockpit-pwa.onrender.com/studio). Android 7 and newer use the hosted workspace and their system browser for Google sign-in.
+
+Open the style library to analyze a reference video or import a Markdown production guide. Review and save the guide, then choose it in Studio or type `/style my-style A lighthouse keeper finds a letter in the fog` in chat. The run keeps a copy of the selected guide and prompt. It appears in **Runs** for preview and publishing. The source reference stays out of the finished video.
 
 ## Run the Studio from your phone using this Windows PC
 
@@ -6,7 +10,7 @@ From the workspace, run `./Start-Studio.ps1` in PowerShell. The launcher builds 
 
 1. On the PC, open `http://localhost:8000/studio`. On a trusted Wi-Fi network, open the matching network address printed by the launcher on your phone. Sign in with `APP_TOKEN` from `backend/.env`. The launcher generates a token on first setup. Keep the token and provider keys private. For access away from home and phone push, use the [HTTPS deployment guide](docs/ZERO_COST_DEPLOYMENT.md).
 2. In **Connectors**, save your FreeGG, AgentRouter, or Xingchi account. In **Studio → New series**, enter a brief, choose a model, and select the publishing times and timezone. **Run now** produces a draft on demand. Review mode lets you watch the finished video before uploading.
-3. To enable uploads, open **Studio → Setup → YouTube**. Enable YouTube Data API v3 in your Google Cloud project and create a Web application OAuth client with the exact redirect URI displayed in Studio. Download the JSON, choose **Upload Google client JSON**, then **Connect with Google**. Use your phone for the hosted app or the PC if the callback starts with localhost. Once the channel name appears, select the series visibility and publishing schedule. [Google OAuth setup](https://developers.google.com/identity/protocols/oauth2/web-server)
+3. For Google sign-in, use owner recovery once and register the allowed Google identity and Web OAuth client in Settings. In Google Cloud, enable YouTube Data API v3 and register the exact redirect URI shown in Settings. **Continue with Google** signs the owner into the workspace. **Studio → Setup → Connect with Google** requests permission to publish to the selected channel. [Google OAuth setup](https://developers.google.com/identity/protocols/oauth2/web-server)
 4. Open **Reminders** to set a date and time on your phone. Due reminders stay in the app until completed or deleted. Phone push requires the HTTPS app, VAPID keys, and notification permission. [Browser service-worker requirements](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API)
 5. Open **Chats → Code workspaces** for coding projects. To provision a new local workspace host, start Docker Desktop in Linux-container mode and run `docker build -f backend/Dockerfile.sandbox -t cockpit-sandbox:local backend` once from the workspace root.
 

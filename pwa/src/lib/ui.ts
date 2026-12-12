@@ -17,3 +17,5 @@ export const card =
   "rounded-2xl border border-line bg-surface";
 
 export const label = "text-[11px] font-semibold uppercase tracking-wider text-faint";
+
+export const androidApkUrl = "https://github.com/gamerark6969-ship-it/agent-cockpit/releases/download/android-v1.0.0/Agent-Cockpit.apk";

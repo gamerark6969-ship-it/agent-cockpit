@@ -45,6 +45,13 @@ class ChartTrack(Base):
     audio: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
 
 
+class VideoStyle(Base):
+    __tablename__ = "video_styles"
+    slug: Mapped[str] = mapped_column(String(80), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    markdown: Mapped[str] = mapped_column(Text, nullable=False)
+
+
 class VideoRun(Base):
     __tablename__ = "automation_runs"
     __table_args__ = (
@@ -59,6 +66,7 @@ class VideoRun(Base):
     stage: Mapped[str] = mapped_column(String(32), nullable=False, default="generate")
     title: Mapped[str | None] = mapped_column(Text, nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    style_snapshot: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     manifest: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     render_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     media_path: Mapped[str | None] = mapped_column(Text, nullable=True)
