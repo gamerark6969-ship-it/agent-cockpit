@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.agentcockpit.studio",
+    "sha256_cert_fingerprints": ["3B:7E:E9:CC:D2:22:CA:AC:A1:92:72:8B:04:5E:0C:60:60:7B:1A:63:C5:53:08:C2:08:1F:14:06:2A:AE:82:FA"]
+  }
+}]

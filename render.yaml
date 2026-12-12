@@ -7,7 +7,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: PORT
         value: "8000"
@@ -69,6 +69,7 @@ services:
   - type: web
     name: agent-cockpit-pwa
     runtime: static
+    autoDeployTrigger: commit
     rootDir: pwa
     buildCommand: npm ci && npm run build
     staticPublishPath: dist

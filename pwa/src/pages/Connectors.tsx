@@ -16,6 +16,7 @@ interface Field {
   label: string;
   placeholder?: string;
   type?: string;
+  choices?: string[];
 }
 
 interface CatalogItem {
@@ -29,7 +30,7 @@ const CATALOG: CatalogItem[] = [
   ...[
     ["freegg", "FreeGG · GPT-6.1 Sol", "https://freegg.app/v1"],
     ["agentrouter-openai", "AgentRouter · GPT-6.1 Sol", "https://agentrouter.org/v1"],
-    ["agentrouter-openai-two", "AgentRouter Two · GPT-6.1 Sol", "https://agentrouter.org/v1"],
+    ["agentrouter-openai-two", "AgentRouter Two · GPT-6.2 Sol & DeepSeek V4.1 Flash", "https://agentrouter.org/v1"],
     ["xingchi", "Xingchi · GPT-6.1 Sol", "https://api.xingchiapi.com/v1"],
     ["xingchi2", "Xingchi 2 · GPT-6.1 Sol", "https://api.xingchiapi.com/v1"],
   ].map(([kind,title,url]) => ({
@@ -37,6 +38,10 @@ const CATALOG: CatalogItem[] = [
     fields: [
       { key: "api_key", label: "API key", placeholder: "API key (leave blank to keep the saved key)", type: "password" },
       { key: "base_url", label: "API base URL", placeholder: url },
+      ...(kind === "agentrouter-openai-two" ? [
+        { key: "gpt-6.2-sol_reasoning", label: "GPT-6.2 Sol reasoning", choices: ["none","minimal","low","medium","high","xhigh","max"] },
+        { key: "deepseek-v4.1-flash_reasoning", label: "DeepSeek V4.1 Flash reasoning", choices: ["none","minimal","low","medium","high","xhigh","max","ultra"] },
+      ] : []),
     ],
   })),
   {
@@ -229,14 +234,17 @@ export default function Connectors() {
                   <div className="mt-3 flex flex-col gap-2">
                     {item.fields.map((f) => (
                       <label key={f.key} className="block text-xs font-semibold text-muted">{f.label}
-                      <input
+                      {f.choices ? <select className={`${inputBase} mt-1`} value={values[f.key] || "low"}
+                        onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value }))}>
+                        {f.choices.map(choice => <option key={choice}>{choice}</option>)}
+                      </select> : <input
                         className={`${inputBase} mt-1`}
                         type={f.type || "text"}
                         aria-label={f.label}
                         placeholder={f.placeholder || f.label}
                         value={values[f.key] || ""}
                         onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                      /></label>
+                      />}</label>
                     ))}
                     <div className="flex gap-2">
                       <button className={btnPrimary} disabled={busy} onClick={() => void save(item)}>
@@ -255,7 +263,9 @@ export default function Connectors() {
                         className={btnGhost}
                         onClick={() => {
                           setEditing(item.kind);
-                          setValues(isModel(item) && c ? { base_url: c.config.base_url || "" } : {});
+                          setValues(isModel(item) && c ? Object.fromEntries(
+                            item.fields.filter(field => field.type !== "password").map(field => [field.key, c.config[field.key] || ""])
+                          ) : {});
                         }}
                       >
                         {c ? "Update" : "Connect"}

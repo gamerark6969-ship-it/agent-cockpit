@@ -20,7 +20,7 @@ DEFAULT_NAMES = {
     "google": "Google Calendar & Drive",
     "freegg": "FreeGG · GPT-6.1 Sol",
     "agentrouter-openai": "AgentRouter · GPT-6.1 Sol",
-    "agentrouter-openai-two": "AgentRouter Two · GPT-6.1 Sol",
+    "agentrouter-openai-two": "AgentRouter Two",
     "xingchi": "Xingchi · GPT-6.1 Sol",
     "xingchi2": "Xingchi 2 · GPT-6.1 Sol",
 }

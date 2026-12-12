@@ -99,7 +99,13 @@ def build_single_model(name: str) -> Optional[Model]:
     if route:
         provider = OpenAIProvider(base_url=route["base_url"],api_key=route["api_key"])
         factory = OpenAIChatModel if route["api_style"] == "chat" else OpenAIResponsesModel
-        return factory(name.split("/",1)[1],provider=provider,settings={"max_tokens":8192,"openai_reasoning_effort":"low"} if route["api_style"] == "responses" else {"max_tokens":8192})
+        provider_id, model_id = name.split("/", 1)
+        options = {"max_tokens": 8192}
+        if route["api_style"] == "responses":
+            options["openai_reasoning_effort"] = route.get(f"{model_id}_reasoning", "low")
+        if provider_id == "agentrouter-openai-two":
+            options["timeout"] = httpx.Timeout(120, read=30)
+        return factory(model_id, provider=provider, settings=options)
     if name.startswith(("xingchi2/", "xingchi/")):
         if not settings.XINGCHI_BASE_URL or not settings.XINGCHI_API_KEY:
             return None

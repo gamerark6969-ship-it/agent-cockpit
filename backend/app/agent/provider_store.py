@@ -13,6 +13,15 @@ PROVIDER_DEFAULTS = {
 }
 runtime_routes: dict[str, dict[str, str]] = {}
 disabled_routes: set[str] = set()
+AR_TWO = "agentrouter-openai-two"
+AR_REASONING = {
+    "gpt-6.2-sol": ("none", "minimal", "low", "medium", "high", "xhigh", "max"),
+    "deepseek-v4.1-flash": ("none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"),
+}
+
+
+def provider_models(kind: str) -> tuple[str, ...]:
+    return (*AR_REASONING, "gpt-6.1-sol") if kind == AR_TWO else ("gpt-6.1-sol",)
 
 
 def validate_provider_config(kind: str, config: dict) -> dict[str, str]:
@@ -23,7 +32,15 @@ def validate_provider_config(kind: str, config: dict) -> dict[str, str]:
     style = str(config.get("api_style") or "responses")
     if style not in ("responses", "chat"):
         raise ValueError("Model API style must be responses or chat")
-    return {"base_url":base, "api_key":str(config.get("api_key") or ""), "api_style":style}
+    result = {"base_url": base, "api_key": str(config.get("api_key") or ""), "api_style": style}
+    if kind == AR_TWO:
+        for model, efforts in AR_REASONING.items():
+            field = f"{model}_reasoning"
+            effort = config.get(field, "low")
+            if effort not in efforts:
+                raise ValueError(f"Unsupported reasoning effort for {model}")
+            result[field] = effort
+    return result
 
 
 def merge_provider_config(kind: str, saved: dict, changes: dict, enabled: bool) -> dict:
@@ -59,9 +76,12 @@ async def check_model_catalog(kind: str, config: dict) -> dict:
     models = catalog.get("data") if isinstance(catalog, dict) else None
     if not isinstance(models, list):
         return {"ok": False, "detail": "The provider returned an unrecognized model catalog."}
-    if any(isinstance(entry, dict) and entry.get("id") == "gpt-6.1-sol" for entry in models):
-        return {"ok": True, "detail": "GPT-6.1 Sol is listed for this key."}
-    return {"ok": False, "detail": "GPT-6.1 Sol is missing from this key’s model catalog."}
+    available = {entry["id"] for entry in models if isinstance(entry, dict) and isinstance(entry.get("id"), str)}
+    expected = tuple(AR_REASONING) if kind == AR_TWO else provider_models(kind)
+    missing = [model for model in expected if model not in available]
+    if missing:
+        return {"ok": False, "detail": "Missing from provider catalog: " + ", ".join(missing)}
+    return {"ok": True, "detail": "Available in provider catalog: " + ", ".join(expected)}
 
 
 async def refresh_provider_routes() -> None:
@@ -76,16 +96,16 @@ async def refresh_provider_routes() -> None:
         rows = (await session.execute(select(Connector).where(Connector.kind.in_(tuple(PROVIDER_DEFAULTS))))).scalars().all()
     disabled = set()
     for row in rows:
-        route = f"{row.kind}/gpt-6.1-sol"
         if not row.enabled:
-            disabled.add(route)
+            disabled.update(f"{row.kind}/{model}" for model in provider_models(row.kind))
             continue
         try:
             config = validate_provider_config(row.kind,decrypt_json(row.config_enc))
         except ValueError:
             continue
         if config["api_key"]:
-            routes[route] = config
+            for model in provider_models(row.kind):
+                routes[f"{row.kind}/{model}"] = config
     disabled_routes.clear()
     disabled_routes.update(disabled)
     runtime_routes.clear()

@@ -75,3 +75,19 @@ class ProviderStoreTests(unittest.IsolatedAsyncioTestCase):
                 result = await check_model_catalog("freegg", config)
             self.assertEqual(result["ok"], expected)
             self.assertNotIn("sensitive-upstream-text", result["detail"])
+
+    async def test_agentrouter_two_configures_both_models_and_their_reasoning(self):
+        kind = "agentrouter-openai-two"
+        with patch("app.connectors.SessionLocal", self.sessions), patch("app.db.SessionLocal", self.sessions):
+            row = await upsert(kind, config={"api_key": "test", "deepseek-v4.1-flash_reasoning": "ultra"})
+            for model, effort in (("deepseek-v4.1-flash", "ultra"), ("gpt-6.2-sol", "low")):
+                name = f"{kind}/{model}"
+                self.assertIn(name, list_pa_models())
+                backed = build_single_model(name)
+                self.assertEqual(backed.model_name, model)
+                self.assertEqual(backed.settings["openai_reasoning_effort"], effort)
+                self.assertEqual(backed.settings["timeout"].read, 30)
+            with self.assertRaises(ValueError):
+                await update(row.id, config={"gpt-6.2-sol_reasoning": "ultra"})
+            await update(row.id, enabled=False)
+            self.assertFalse(any(name.startswith(kind + "/") for name in list_pa_models()))
